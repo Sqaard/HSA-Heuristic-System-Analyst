@@ -1,0 +1,118 @@
+version: 0.1
+
+fixed_contract:
+  data: unchanged
+  folds: unchanged
+  reward: unchanged unless experiment card explicitly changes it
+  transaction_costs: unchanged
+  validation_protocol: walk_forward
+  test_protocol: frozen_out_of_sample
+
+candidate_degrees_of_freedom:
+  - controller_parameters
+  - confidence_coefficients
+  - trigger_thresholds
+  - topk_parameters
+  - group_routing_parameters
+  - k_window_parameters
+  - logging_additions
+
+retrain_only_families:
+  - compact_delta_feature_set
+  - policy_network_size
+  - observation_space_changes
+  - action_distribution_changes
+  - encoder_architecture_changes
+
+required_outputs:
+  replay:
+    - summary.csv
+    - trials.jsonl
+    - failure_tags
+  policy_forward:
+    - validation_daily.csv
+    - fold_summary.csv
+    - candidate_config.json
+    - buy_sell_flow_audit
+    - hsa_final_score
+    - hsa_promotable
+  cloud_run:
+    - run_manifest.json
+    - validation_daily.csv
+    - train_trace_daily.csv
+    - summary.csv
+  confidence_calibration:
+    - train_only_quantile_buckets
+    - future_5d_residual_return_by_bucket
+    - future_20d_residual_return_by_bucket
+    - drawdown_after_trigger_by_bucket
+    - profitable_rerisk_rate_by_bucket
+    - selected_thresholds_with_train_dates
+  stage_feedback:
+    - stage1_code_assignments
+    - stage2_behavior_summary
+    - primitive_pnl_attribution_if_available
+    - primitive_concept_labels
+    - weak_primitive_tags
+  hsa_v2:
+    - candidate_ledger_scored.csv
+    - failure_memory.csv
+    - prioritized_failure_replay.csv
+    - quality_diversity_archive.csv
+    - causal_ablation_ledger.csv
+    - stage_feedback_memory.csv
+    - skill_library_v2.yaml
+    - surrogate_training_fit.csv
+    - surrogate_proposed_candidates.csv
+    - promotion_ladder_recommendations.csv
+
+conservative_gate_fields:
+  replay_score: selection_score
+  pessimistic_lower_bound: robust_selection_score
+  final_score: hsa_final_score
+  promotable: hsa_promotable
+  hard_reject_tags:
+    - buy_router_risk
+    - weak_sell_side
+    - cash_lock_in_risk
+    - source_replay_overpredicts_real_baseline
+    - historical_topk_overprediction_penalty
+    - historical_rescorr_groupquality_overprediction_penalty
+    - p12_used_as_pnl_oracle
+    - exact_action_code_hard_teacher_without_softening
+    - teacher_labels_use_validation_or_test_future
+    - surrogate_only_promotion
+
+concept_feedback_rules:
+  use_controller_logs_as_concept_labels: true
+  concepts:
+    - stress
+    - recovery
+    - risk_on
+    - cash_heavy
+    - sell_pressure
+    - topk_buy_open
+    - buy_router
+    - weak_sell_side
+  reject_or_quarantine_if:
+    - primitive_pnl_bad_in_its_claimed_regime
+    - hidden_primitive_label_conflicts_with_controller_logs
+    - profitable_behavior_is_only_constant_cash
+    - market_axis_dominates_without_stock_selection_signal
+
+hsa_v2_rules:
+  surrogate:
+    may_rank_candidates: true
+    may_promote_candidates_alone: false
+    requires_uncertainty_column: true
+  quality_diversity:
+    do_not_replace_current_best_by_niche_elite_alone: true
+    use_for_coverage_and_hypothesis_generation: true
+  failure_memory:
+    required_before_cloud_promotion: true
+    severe_tags_block_promotion: true
+  archive_live_scan:
+    may_expand_memory: true
+    curated_scores_take_precedence: true
+    live_proxy_scores_require_caveat: true
+

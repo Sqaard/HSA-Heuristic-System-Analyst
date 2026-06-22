@@ -1,0 +1,6 @@
+interface:
+  display_name: "HSA Controller Search"
+  short_description: "Cheap-test and pessimistically gate CHRL improvement candidates"
+  default_prompt: "Use this skill to evaluate a CHRL improvement idea through HSA before implementation."
+
+

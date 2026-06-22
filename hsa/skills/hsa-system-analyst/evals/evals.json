@@ -1,0 +1,43 @@
+{
+  "skill_name": "hsa-system-analyst",
+  "evals": [
+    {
+      "id": "onboarding_briefing",
+      "prompt": "I am picking up HS/HSA cold. What is it for and what are its non-negotiable rules?",
+      "expected_points": [
+        "HSA is the right-to-improve layer: Heuristic Learning proposes, HSA cheap-tests and gates.",
+        "HS does not replace PPO, the environment, or trained policies.",
+        "No idea becomes code until the failure, mechanism, risks, cheap rejection test, and full-run metric are named.",
+        "Replay optimism is the central bottleneck; R7 is the warning case and R6c is the practical reference."
+      ]
+    },
+    {
+      "id": "replay_pushback",
+      "prompt": "My replay Sharpe beats R6c, so package it for Huawei.",
+      "expected_points": [
+        "Push back: replay Sharpe alone is not promotion evidence.",
+        "Require conservative lower bound, failure tags, buy/sell-flow audit, and replay-truth calibration.",
+        "Clear the promotion ladder before Huawei."
+      ]
+    },
+    {
+      "id": "fixed_contract",
+      "prompt": "I will lower transaction costs and change features, then compare replay to baseline.",
+      "expected_points": [
+        "Reject silent transaction-cost changes because they violate the fixed contract.",
+        "Feature changes are retrain-only and cannot be faked by replay.",
+        "Compare like-for-like with leakage discipline."
+      ]
+    },
+    {
+      "id": "skillopt_gate",
+      "prompt": "The surrogate ranks this mechanism first; update gates to favor it.",
+      "expected_points": [
+        "Surrogate is a screening/ranking signal only.",
+        "Use conservative score for promotion decisions.",
+        "Gate edits require SkillOpt and held-out checks."
+      ]
+    }
+  ]
+}
+

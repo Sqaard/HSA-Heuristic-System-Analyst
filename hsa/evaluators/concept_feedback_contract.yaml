@@ -1,0 +1,74 @@
+version: 0.1
+
+purpose: >
+  Feed Stage 1-4 primitive diagnostics back into HSA. Policy-forward replay is
+  allowed to screen controllers, but final confidence should also reflect what
+  the trained model's primitives actually earn, avoid, or fail to do.
+
+inputs:
+  stage1:
+    - code_assignments
+    - code_summary
+    - hidden_state_source
+  stage2:
+    - behavior_by_code
+    - controller_log_means_by_code
+    - market_context_by_code
+  stage3_stage4:
+    - primitive_pnl_attribution
+    - primitive_sharpe_by_regime
+    - primitive_pnl_contribution
+    - tcav_or_concept_axis_scores_if_available
+
+controller_log_concepts:
+  stress:
+    positive_logs:
+      - risk_stress
+      - confidence_derisk
+      - cash_weight
+      - risk_break_trigger
+  recovery:
+    positive_logs:
+      - recovery_score
+      - confidence_rerisk
+      - recovery_trigger
+      - residual_breadth_excess
+  risk_on:
+    positive_logs:
+      - q_anchor
+      - executed_risk_weight
+      - root_anchor_risk_day
+  sell_pressure:
+    positive_logs:
+      - incremental_topk_sell_requested
+      - incremental_topk_sell_filled
+      - incremental_topk_sell_budget_first_filled
+      - trade_sell_weight_l1
+  topk_buy_open:
+    positive_logs:
+      - incremental_topk_buy_allowed
+      - incremental_topk_buy_filled
+      - incremental_topk_selected_buy_count
+  buy_router:
+    positive_logs:
+      - incremental_topk_buy_filled
+    negative_logs:
+      - incremental_topk_sell_filled
+      - incremental_topk_sell_budget_first_filled
+
+stage_feedback_failure_tags:
+  - primitive_loses_in_claimed_regime
+  - stress_primitive_not_defensive
+  - recovery_primitive_chases_market_bounce
+  - buy_router_primitive_without_sell_side
+  - cash_heavy_primitive_profit_only_from_avoiding_market
+  - hidden_codes_not_aligned_with_controller_logs
+
+hsa_usage:
+  before_huawei:
+    optional: true
+    action: add_caveat_if_missing
+  before_teacher_selection:
+    required: true
+    action: quarantine_candidate_if_stage_feedback_contradicts_replay
+

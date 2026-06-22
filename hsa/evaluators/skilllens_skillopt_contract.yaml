@@ -1,0 +1,88 @@
+version: 0.1
+
+skilllens:
+  required_sections:
+    - case_id
+    - trigger
+    - evidence_level
+    - baseline
+    - candidate_or_family
+    - evidence_used
+    - observed_delta
+    - failure_tags
+    - useful_procedures
+    - neutral_procedures
+    - harmful_procedures
+    - replay_vs_truth_assessment
+    - proposed_skill_deltas
+    - proposed_gate_deltas
+    - do_not_change
+    - confidence_level
+    - next_skillOpt_candidate
+
+  evidence_levels:
+    E0_anecdote:
+      may_edit_default_skill: false
+      may_promote_cloud: false
+    E1_replay:
+      may_edit_default_skill: false
+      may_promote_cloud: false
+    E2_short_run:
+      may_edit_default_skill: false
+      may_promote_cloud: false
+    E3_full_folds:
+      may_edit_default_skill: true
+      may_promote_cloud: true
+    E4_stage_feedback:
+      may_edit_default_skill: true
+      may_promote_cloud: true
+    E5_out_of_sample:
+      may_edit_default_skill: true
+      may_promote_cloud: true
+
+  severe_failure_tags:
+    - validation_or_test_leakage
+    - teacher_leakage_risk
+    - hidden_constraint_manager
+    - replay_truth_mismatch
+    - stage_feedback_contradiction
+    - baseline_guard_failed
+
+skillopt:
+  required_sections:
+    - source_skilllens_audit
+    - target_files
+    - proposed_edit
+    - train_cases
+    - heldout_cases
+    - acceptance_gate
+    - preflight_result
+    - train_result
+    - heldout_result
+    - decision
+    - rollback_plan
+
+  editable_files:
+    - HS/skills/agent_skill.md
+    - HS/skills/mechanism_library.yaml
+    - HS/skills/skill_scoreboard.csv
+    - HS/skills/skill_edit_log.md
+    - HS/evaluators/gates.yaml
+    - HS/evaluators/hsa_eval_contract.yaml
+
+  forbidden_files:
+    - market_data
+    - fold_definitions
+    - validation_labels
+    - test_labels
+    - raw_artifacts
+
+  acceptance_rules:
+    require_source_skilllens: true
+    require_train_cases: true
+    require_heldout_cases: true
+    require_rollback_plan: true
+    forbid_leakage_rule_weakening: true
+    forbid_cloud_promotion_without_gate: true
+
+

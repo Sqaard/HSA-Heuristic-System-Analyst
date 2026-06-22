@@ -1,0 +1,133 @@
+version: 0.1
+
+global_rules:
+  no_validation_or_test_leakage: true
+  compare_against_current_best: true
+  require_failure_tags_on_fail: true
+  require_caveats_on_promote: true
+
+promotion_gates:
+  replay_candidate:
+    requires:
+      - code_sanity_passed
+      - explicit_baseline
+      - explicit_changed_mechanism
+      - no_leakage_claim
+
+  policy_forward_candidate:
+    requires:
+      - replay_candidate_passed
+      - policy_forward_run
+      - compared_to_ground_truth_if_available
+      - conservative_lower_bound_reported
+      - buy_sell_flow_audit
+      - recovery_confidence_calibration_checked
+    warnings:
+      - replay_optimism
+      - buy_router
+      - sell_side_weak
+      - cash_drag
+      - loose_recovery_gate
+
+  conservative_huawei_gate:
+    requires:
+      - policy_forward_candidate_passed
+      - hsa_final_score_ranked
+      - pessimistic_lower_bound_not_fragile
+      - no_severe_failure_tags
+      - source_replay_truth_audit_or_explicit_caveat
+      - stage_feedback_not_contradicted_if_available
+    rejects_on:
+      - buy_router_risk
+      - weak_sell_side
+      - cash_lock_in_risk
+      - source_replay_overpredicts_real_baseline
+      - historical_topk_overprediction_penalty
+      - historical_rescorr_groupquality_overprediction_penalty
+      - baseline_guard_failed
+      - weak_fold_support
+
+  cloud_training_candidate:
+    requires:
+      - conservative_huawei_gate_passed
+      - huawei_package_built
+      - huawei_package_sanity_checked
+      - run_guide_or_manifest
+
+  stage_feedback_candidate:
+    requires:
+      - stage1_primitives_available
+      - stage2_behavior_diagnostics_available
+      - stage3_or_stage4_pnl_attribution_if_available
+      - primitive_loss_modes_logged
+      - concept_labels_traceable_to_controller_logs
+    warnings:
+      - primitive_profitable_only_in_sample
+      - stress_primitive_loses_in_bull
+      - market_axis_too_dominant
+      - returns_factor_weak
+
+  hsa_v2_candidate:
+    requires:
+      - hsa_v2_candidate_ledger_built
+      - multi_fidelity_stage_declared
+      - typed_experiment_grammar_checked
+      - failure_memory_checked
+      - quality_diversity_niche_checked
+      - causal_ablation_ledger_checked
+      - pessimistic_lower_bound_reported
+      - surrogate_not_used_as_sole_promotion_signal
+    warnings:
+      - surrogate_uncertainty_high
+      - qd_niche_underexplored
+      - causal_effect_from_correlational_archive
+      - live_scan_curated_score_mismatch
+
+  ssl_pretrain_candidate:
+    requires:
+      - p4_pm_trader_warmstart_checked
+      - p6_soft_action_teacher_checked
+      - p9_stability_regularization_checked
+      - p10_concept_tags_for_diagnostics_checked
+      - p12_behavior_screen_only
+      - train_only_teacher_leakage_audit
+      - exact_action_tokens_not_used_as_hard_only_target
+    rejects_on:
+      - p12_used_as_pnl_oracle
+      - exact_action_code_hard_teacher_without_softening
+      - teacher_labels_use_validation_or_test_future
+      - ssl_auxiliary_loss_dominates_policy_objective
+
+  archive_prior_candidate:
+    requires:
+      - d_stage0_1_archive_indexed
+      - curated_score_preferred_over_live_proxy
+      - component_prior_penalties_applied
+      - no_singleton_group_topology_audit_if_grouped
+      - historical_replay_truth_mismatch_checked
+    warnings:
+      - live_scan_curated_score_mismatch
+      - weak_fold_support
+      - old_methodology_caveat
+
+  replace_current_best:
+    requires:
+      - full_fold_results
+      - result_audit
+      - beats_current_best_or_explains_tradeoff
+      - no_unexplained_metric_regression
+
+metric_preferences:
+  higher_is_better:
+    - selection_score
+    - validation_sharpe
+    - sortino
+    - primitive_stability
+  lower_is_better:
+    - max_drawdown
+    - turnover
+    - cash_lock_days
+    - trigger_spam_rate
+    - buy_router_score
+    - replay_truth_error
+

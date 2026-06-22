@@ -1,0 +1,220 @@
+version: 0.2
+
+purpose: >
+  Full HSA v2 evaluation stack: multi-fidelity promotion, conservative gates,
+  failure memory, skill library, quality-diversity archive, Bayesian surrogate,
+  prioritized failure replay, causal ablation ledger, stage feedback, and typed
+  experiment grammar.
+
+current_baseline:
+  variant: R6c_root_K20_stock_K5_PD_mild_slice_group_riskaware_top8_sell12_rotation_internaldays_v1
+  role: current_real_run_best
+  source: HS/data/current_stage0_1/variant_aggregate.csv
+
+multi_fidelity_ladder:
+  static_sanity:
+    order: 0
+    cost: lowest
+    requires:
+      - code_compiles
+      - config_schema_valid
+      - no_forbidden_file_changes
+      - leakage_rule_declared
+  log_replay:
+    order: 1
+    cost: low
+    requires:
+      - static_sanity_passed
+      - logs_available
+      - fixed_baseline
+      - failure_tags
+  policy_forward_replay:
+    order: 2
+    cost: low_medium
+    requires:
+      - log_replay_passed_or_explicitly_inapplicable
+      - policy_intent_inputs_available
+      - replay_truth_calibration
+      - pessimistic_lower_bound
+  short_ppo:
+    order: 3
+    cost: medium
+    requires:
+      - policy_forward_passed
+      - smoke_budget_declared
+      - same_fold_contract
+      - no_stage_interference
+  full_huawei:
+    order: 4
+    cost: high
+    requires:
+      - conservative_gate_passed
+      - package_sanity_checked
+      - run_manifest
+      - expected_failure_signatures
+  stage_feedback:
+    order: 5
+    cost: high_interpretability
+    requires:
+      - full_fold_results
+      - stage1_or_stage2_available
+      - primitive_behavior_labels
+      - primitive_pnl_when_available
+  stage_feedback_loop:
+    order: 6
+    cost: adaptive
+    requires:
+      - hsa_accuracy_or_surrogate_score
+      - pretrain_candidate_declared
+      - p4_p12_rules_checked
+      - missing_stage_evidence_logged
+      - next_cheapest_stage_step_declared
+
+conservative_gate:
+  score_fields:
+    base: selection_score
+    pessimistic: hsa_v2_pessimistic_score
+    final: hsa_v2_final_score
+  require_lower_bound_against_baseline: true
+  baseline_margin: 0.0
+  severe_reject_tags:
+    - validation_or_test_leakage
+    - teacher_leakage_risk
+    - hidden_constraint_manager
+    - source_replay_overpredicts_real_baseline
+    - stage_feedback_contradiction
+    - baseline_guard_failed
+    - weak_fold_support
+  warning_tags:
+    - buy_router
+    - sell_side_weak
+    - cash_lock_in
+    - high_turnover
+    - group_quality_overfit
+    - projection_crutch
+    - p12_pnl_oracle_misuse
+
+quality_diversity:
+  archive_axes:
+    - hierarchy_mode
+    - constraint_mode
+    - teacher_mode
+    - relation_mode
+    - execution_mode
+    - cash_regime
+    - turnover_regime
+  elite_metric: hsa_v2_final_score
+  min_folds_for_elite: 3
+
+surrogate:
+  model: sklearn.linear_model.BayesianRidge
+  target: selection_score
+  uncertainty: predictive_std
+  features:
+    categorical_tags:
+      - hierarchy_mode
+      - constraint_mode
+      - teacher_mode
+      - relation_mode
+      - execution_mode
+      - risk_layer
+      - stock_layer
+      - topk
+      - pretrain
+      - ssl
+    numeric:
+      - folds
+      - mean_return_pct
+      - mean_sharpe
+      - mean_max_drawdown
+      - mean_turnover_l1_mean
+      - mean_cash_weight_mean
+  candidate_policy:
+    use_for_ranking: true
+    never_as_sole_promotion_signal: true
+    require_real_or_policy_forward_confirmation: true
+
+failure_memory:
+  persistent_file: HS/data/hsa_v2/failure_memory.csv
+  replay_priority_file: HS/data/hsa_v2/prioritized_failure_replay.csv
+  default_tags:
+    - buy_router
+    - sell_side_weak
+    - trigger_spam
+    - cash_lock_in
+    - replay_optimism
+    - group_quality_overfit
+    - high_turnover
+    - hidden_constraint_manager
+    - methodology_mismatch
+    - teacher_leakage_risk
+    - auxiliary_overfit
+    - stage_feedback_contradiction
+    - p12_pnl_oracle_misuse
+
+stage_feedback_loop:
+  command: python HS/tools/hsa_stage_feedback_loop.py --max-grid-candidates 500
+  outputs:
+    - HS/data/hsa_stage_loop/stage_loop_candidate_scores.csv
+    - HS/data/hsa_stage_loop/stage_loop_stage_coverage.csv
+    - HS/data/hsa_stage_loop/stage_loop_promotions.csv
+    - HS/data/hsa_stage_loop/HSA_STAGE_FEEDBACK_LOOP_REPORT.md
+  purpose: >
+    Close the loop from bare candidate idea to pretrain readiness, Stage 1-9
+    evidence coverage, primitive behavior/P&L feedback, and HSA score. P12 is
+    behavior/flow screening only and must not be used as a P&L oracle.
+  promotion_rule: >
+    Bare ideas can only be screened into a short proxy/smoke PPO trace. Completed
+    candidates may become stage-backed references only after real Stage feedback
+    is present.
+
+typed_experiment_grammar:
+  allowed_roots:
+    - flat_dirichlet
+    - root_beta_stock_dirichlet
+    - hierarchical_dirichlet_tree
+    - two_policy_pm_trader
+  allowed_controllers:
+    - none
+    - pd
+    - equal_slice
+    - confidence_slice
+    - event_triggers
+    - risk_stop
+  allowed_execution_layers:
+    - full_dirichlet
+    - topk_flow
+    - group_riskaware_topk
+    - trader_policy
+  allowed_teachers:
+    - none
+    - flat_pd
+    - e5_deadzone
+    - r6c
+    - p4_pm_trader_warmstart
+    - p6_ema_action_teacher
+    - p9_stability_embedding
+    - p10_concept_tags
+  allowed_relations:
+    - none
+    - sector_no_singleton
+    - rescorr
+    - targetcov_teacher
+    - learned_graph
+  forbidden_combinations:
+    - name: topk_plus_entropy_reward_without_explicit_exception
+      when:
+        execution_layer_contains: topk
+        reward_contains: entropy_concentration
+      reason: sparse Top-K intentionally creates concentration; entropy/concentration can punish intended behavior
+    - name: p12_as_pnl_oracle
+      when:
+        teacher_or_screen: p12_world_model
+        decision_metric: pnl_only
+      reason: P12 is behavior/flow screen, not reliable P&L oracle
+    - name: singleton_static_group_topology
+      when:
+        relation: static_sector
+        has_singleton_group: true
+      reason: E7/E10 showed singleton groups can distort allocation
+
